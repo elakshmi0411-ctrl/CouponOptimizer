@@ -1,5 +1,8 @@
+
 package com.couponoptimizer.app;
 
+
+import com.couponoptimizer.service.ShoppingHelper;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -16,15 +19,21 @@ import com.couponoptimizer.model.Coupon;
 import com.couponoptimizer.model.CouponType;
 import com.couponoptimizer.model.CouponOption;
 import com.couponoptimizer.model.RecommendationResult;
+
 import com.couponoptimizer.service.ProductCatalog;
 import com.couponoptimizer.service.CouponRecommendationService;
+import com.couponoptimizer.service.CartManager;
+import com.couponoptimizer.service.OrderProcessor;
+
 
 public class CouponOptimizerUI extends JFrame {
 
     private ProductCatalog catalog;
     private CouponRecommendationService recommendationService;
+    private CartManager cartManager;
+    private OrderProcessor orderProcessor;
+    private ShoppingHelper shoppingHelper;
 
-    private List<CartItem> cart;
     private List<Coupon> coupons;
 
     private CardLayout cardLayout;
@@ -37,7 +46,6 @@ public class CouponOptimizerUI extends JFrame {
     private JLabel cartLabel;
     private CouponOption selectedOption;
 
-    // Details retained while the confirmation page is displayed.
     private String currentOrderId;
     private BigDecimal completedCartTotal;
     private BigDecimal completedDiscount;
@@ -49,8 +57,9 @@ public class CouponOptimizerUI extends JFrame {
 
         catalog = new ProductCatalog();
         recommendationService = new CouponRecommendationService();
+        cartManager = new CartManager();
+        orderProcessor = new OrderProcessor();
 
-        cart = new ArrayList<>();
         coupons = new ArrayList<>();
 
         // SAMPLE COUPONS
@@ -137,6 +146,7 @@ public class CouponOptimizerUI extends JFrame {
         JPanel topPanel = new JPanel(new BorderLayout());
         topPanel.add(titlePanel, BorderLayout.WEST);
         topPanel.add(cartControls, BorderLayout.EAST);
+
         shoppingPage.add(topPanel, BorderLayout.NORTH);
 
         // PRODUCT CARDS
@@ -147,6 +157,7 @@ public class CouponOptimizerUI extends JFrame {
 
             JPanel card = new JPanel(new BorderLayout(10, 12));
             card.setBackground(Color.WHITE);
+
             card.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(new Color(220, 220, 220)),
                     new EmptyBorder(18, 15, 18, 15)
@@ -163,6 +174,7 @@ public class CouponOptimizerUI extends JFrame {
 
             JPanel details = new JPanel(new GridLayout(3, 1, 5, 5));
             details.setBackground(Color.WHITE);
+
             details.add(name);
             details.add(category);
             details.add(price);
@@ -171,25 +183,33 @@ public class CouponOptimizerUI extends JFrame {
             final int[] quantity = {0};
 
             JLabel quantityLabel = new JLabel("0", SwingConstants.CENTER);
+
             JButton minusButton = new JButton("−");
             JButton plusButton = new JButton("+");
             JButton addButton = new JButton("+ Add to Cart");
+
             addButton.setEnabled(false);
 
             JPanel quantityPanel = new JPanel(
                     new FlowLayout(FlowLayout.CENTER, 12, 5));
+
             quantityPanel.setBackground(Color.WHITE);
 
             minusButton.addActionListener(e -> {
+
                 if (quantity[0] > 0) {
+
                     quantity[0]--;
+
                     quantityLabel.setText(String.valueOf(quantity[0]));
                     addButton.setEnabled(quantity[0] > 0);
                 }
             });
 
             plusButton.addActionListener(e -> {
+
                 quantity[0]++;
+
                 quantityLabel.setText(String.valueOf(quantity[0]));
                 addButton.setEnabled(true);
             });
@@ -202,12 +222,15 @@ public class CouponOptimizerUI extends JFrame {
             addButton.addActionListener(e -> {
 
                 if (quantity[0] <= 0) {
+
                     JOptionPane.showMessageDialog(
                             this, "Please select a quantity first!");
+
                     return;
                 }
 
                 int selectedQuantity = quantity[0];
+
                 addProductToCart(product, selectedQuantity);
 
                 JOptionPane.showMessageDialog(
@@ -216,7 +239,6 @@ public class CouponOptimizerUI extends JFrame {
                                 + " added to cart!"
                 );
 
-                // Reset quantity to zero after adding.
                 quantity[0] = 0;
                 quantityLabel.setText("0");
                 addButton.setEnabled(false);
@@ -224,19 +246,23 @@ public class CouponOptimizerUI extends JFrame {
 
             JPanel bottomPanel = new JPanel(new BorderLayout(5, 8));
             bottomPanel.setBackground(Color.WHITE);
+
             bottomPanel.add(quantityPanel, BorderLayout.CENTER);
             bottomPanel.add(addButton, BorderLayout.SOUTH);
 
             card.add(details, BorderLayout.NORTH);
             card.add(bottomPanel, BorderLayout.SOUTH);
+
             productPanel.add(card);
         }
 
         JScrollPane scrollPane = new JScrollPane(productPanel);
         scrollPane.setBorder(null);
+
         shoppingPage.add(scrollPane, BorderLayout.CENTER);
 
         cartButton.addActionListener(e -> {
+
             refreshCartPage();
             cardLayout.show(mainPanel, "CART");
         });
@@ -250,32 +276,7 @@ public class CouponOptimizerUI extends JFrame {
 
     private void addProductToCart(Product product, int quantity) {
 
-        for (int i = 0; i < cart.size(); i++) {
-
-            CartItem item = cart.get(i);
-
-            if (item.getName().equals(product.getName())) {
-
-                CartItem updatedItem = new CartItem(
-                        item.getName(),
-                        item.getCategory(),
-                        item.getUnitPrice(),
-                        item.getQuantity() + quantity
-                );
-
-                cart.set(i, updatedItem);
-                updateCartLabel();
-                return;
-            }
-        }
-
-        cart.add(new CartItem(
-                product.getName(),
-                product.getCategory(),
-                product.getPrice(),
-                quantity
-        ));
-
+        cartManager.addProduct(product, quantity);
         updateCartLabel();
     }
 
@@ -299,35 +300,45 @@ public class CouponOptimizerUI extends JFrame {
         heading.setFont(new Font("Arial", Font.BOLD, 26));
 
         JButton backButton = new JButton("← Back to Shopping");
+
         backButton.addActionListener(e ->
                 cardLayout.show(mainPanel, "SHOPPING"));
 
         JPanel header = new JPanel(new BorderLayout());
+
         header.add(heading, BorderLayout.WEST);
         header.add(backButton, BorderLayout.EAST);
+
         cartPanel.add(header, BorderLayout.NORTH);
 
         JPanel itemsPanel = new JPanel();
-        itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
 
-        if (cart.isEmpty()) {
+        itemsPanel.setLayout(
+                new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
+
+        List<CartItem> cartItems = cartManager.getCartItems();
+
+        if (cartManager.isEmpty()) {
 
             JLabel emptyLabel = new JLabel("Your cart is empty!");
             emptyLabel.setFont(new Font("Arial", Font.PLAIN, 20));
+
             itemsPanel.add(emptyLabel);
 
         } else {
 
-            for (int i = 0; i < cart.size(); i++) {
+            for (int i = 0; i < cartItems.size(); i++) {
 
                 final int index = i;
-                CartItem item = cart.get(i);
+                CartItem item = cartItems.get(i);
 
                 JPanel itemPanel = new JPanel(new BorderLayout(15, 10));
+
                 itemPanel.setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createLineBorder(new Color(220, 220, 220)),
                         new EmptyBorder(15, 15, 15, 15)
                 ));
+
                 itemPanel.setMaximumSize(
                         new Dimension(Integer.MAX_VALUE, 100));
 
@@ -335,10 +346,12 @@ public class CouponOptimizerUI extends JFrame {
                 name.setFont(new Font("Arial", Font.BOLD, 17));
 
                 JLabel category = new JLabel(item.getCategory());
+
                 JLabel unitPrice = new JLabel(
                         "Unit Price: Rs. " + item.getUnitPrice());
 
                 JPanel details = new JPanel(new GridLayout(3, 1, 3, 3));
+
                 details.add(name);
                 details.add(category);
                 details.add(unitPrice);
@@ -353,43 +366,42 @@ public class CouponOptimizerUI extends JFrame {
 
                 JPanel controls = new JPanel(
                         new FlowLayout(FlowLayout.RIGHT));
+
                 controls.add(minus);
                 controls.add(quantityLabel);
                 controls.add(plus);
                 controls.add(removeButton);
 
+                // DECREASE QUANTITY
                 minus.addActionListener(e -> {
-                    if (item.getQuantity() > 1) {
-                        cart.set(index, new CartItem(
-                                item.getName(),
-                                item.getCategory(),
-                                item.getUnitPrice(),
-                                item.getQuantity() - 1
-                        ));
-                        refreshCartPage();
-                        updateCartLabel();
-                    }
-                });
 
-                plus.addActionListener(e -> {
-                    cart.set(index, new CartItem(
-                            item.getName(),
-                            item.getCategory(),
-                            item.getUnitPrice(),
-                            item.getQuantity() + 1
-                    ));
+                    cartManager.decreaseQuantity(index);
+
                     refreshCartPage();
                     updateCartLabel();
                 });
 
+                // INCREASE QUANTITY
+                plus.addActionListener(e -> {
+
+                    cartManager.increaseQuantity(index);
+
+                    refreshCartPage();
+                    updateCartLabel();
+                });
+
+                // REMOVE ITEM
                 removeButton.addActionListener(e -> {
-                    cart.remove(index);
+
+                    cartManager.removeItem(index);
+
                     refreshCartPage();
                     updateCartLabel();
                 });
 
                 JLabel subtotal = new JLabel(
                         "Subtotal: Rs. " + item.getSubtotal());
+
                 subtotal.setFont(new Font("Arial", Font.BOLD, 15));
 
                 itemPanel.add(details, BorderLayout.WEST);
@@ -403,6 +415,7 @@ public class CouponOptimizerUI extends JFrame {
 
         JScrollPane scrollPane = new JScrollPane(itemsPanel);
         scrollPane.setBorder(null);
+
         cartPanel.add(scrollPane, BorderLayout.CENTER);
 
         BigDecimal total = calculateCartTotal();
@@ -411,10 +424,13 @@ public class CouponOptimizerUI extends JFrame {
         totalLabel.setFont(new Font("Arial", Font.BOLD, 21));
 
         JButton checkoutButton = new JButton("Proceed to Checkout");
-        checkoutButton.setEnabled(!cart.isEmpty());
+
+        checkoutButton.setEnabled(!cartManager.isEmpty());
+
         checkoutButton.addActionListener(e -> showCheckoutPage());
 
         JPanel bottomPanel = new JPanel(new BorderLayout(10, 10));
+
         bottomPanel.add(totalLabel, BorderLayout.WEST);
         bottomPanel.add(checkoutButton, BorderLayout.EAST);
 
@@ -431,18 +447,24 @@ public class CouponOptimizerUI extends JFrame {
     private void createCheckoutPage() {
 
         checkoutPanel = new JPanel(new BorderLayout(15, 15));
-        checkoutPanel.setBorder(new EmptyBorder(25, 30, 25, 30));
+
+        checkoutPanel.setBorder(
+                new EmptyBorder(25, 30, 25, 30));
 
         mainPanel.add(checkoutPanel, "CHECKOUT");
     }
 
     private void showCheckoutPage() {
 
-        if (cart.isEmpty()) {
+        if (cartManager.isEmpty()) {
+
             JOptionPane.showMessageDialog(
-                    this, "Your cart is empty. Add products before checkout.");
+                    this,
+                    "Your cart is empty. Add products before checkout.");
+
             refreshCartPage();
             cardLayout.show(mainPanel, "CART");
+
             return;
         }
 
@@ -453,42 +475,52 @@ public class CouponOptimizerUI extends JFrame {
         heading.setFont(new Font("Arial", Font.BOLD, 26));
 
         JButton backButton = new JButton("← Back to Cart");
+
         backButton.addActionListener(e -> {
+
             refreshCartPage();
             cardLayout.show(mainPanel, "CART");
         });
 
         JPanel header = new JPanel(new BorderLayout());
+
         header.add(heading, BorderLayout.WEST);
         header.add(backButton, BorderLayout.EAST);
+
         checkoutPanel.add(header, BorderLayout.NORTH);
 
         RecommendationResult result =
                 recommendationService.recommendCoupons(
-                        cart,
+                        cartManager.getCartItems(),
                         coupons,
                         LocalDate.now()
                 );
 
         JPanel optionsPanel = new JPanel();
+
         optionsPanel.setLayout(
                 new BoxLayout(optionsPanel, BoxLayout.Y_AXIS));
 
         ButtonGroup group = new ButtonGroup();
+
         List<CouponOption> options = result.getCouponOptions();
 
         if (options.isEmpty()) {
 
             JLabel noCouponLabel =
                     new JLabel("No eligible coupons found.");
+
             noCouponLabel.setFont(new Font("Arial", Font.PLAIN, 17));
+
             optionsPanel.add(noCouponLabel);
 
         } else {
 
             JLabel instruction =
                     new JLabel("Select one coupon to apply:");
+
             instruction.setFont(new Font("Arial", Font.BOLD, 17));
+
             optionsPanel.add(instruction);
             optionsPanel.add(Box.createVerticalStrut(15));
 
@@ -503,10 +535,12 @@ public class CouponOptimizerUI extends JFrame {
                 );
 
                 choice.setFont(new Font("Arial", Font.PLAIN, 16));
+
                 choice.addActionListener(e -> selectedOption = option);
 
                 group.add(choice);
                 optionsPanel.add(choice);
+
                 optionsPanel.add(Box.createVerticalStrut(12));
             }
         }
@@ -520,20 +554,25 @@ public class CouponOptimizerUI extends JFrame {
 
             JLabel rejectedHeading =
                     new JLabel("Unavailable Coupons");
+
             rejectedHeading.setFont(new Font("Arial", Font.BOLD, 17));
+
             optionsPanel.add(rejectedHeading);
 
             for (Map.Entry<String, String> entry : rejected.entrySet()) {
 
                 JLabel rejectedLabel = new JLabel(
                         entry.getKey() + " - " + entry.getValue());
+
                 rejectedLabel.setForeground(Color.GRAY);
+
                 optionsPanel.add(rejectedLabel);
             }
         }
 
         JScrollPane scrollPane = new JScrollPane(optionsPanel);
         scrollPane.setBorder(null);
+
         checkoutPanel.add(scrollPane, BorderLayout.CENTER);
 
         JButton confirmButton = new JButton(
@@ -544,12 +583,15 @@ public class CouponOptimizerUI extends JFrame {
         confirmButton.addActionListener(e -> {
 
             if (!options.isEmpty() && selectedOption == null) {
+
                 JOptionPane.showMessageDialog(
                         this, "Please select a coupon first.");
+
                 return;
             }
 
             if (selectedOption == null) {
+
                 int confirmation = JOptionPane.showConfirmDialog(
                         this,
                         "Continue without applying a coupon?",
@@ -560,6 +602,7 @@ public class CouponOptimizerUI extends JFrame {
                 if (confirmation == JOptionPane.YES_OPTION) {
                     showOrderConfirmation(null);
                 }
+
                 return;
             }
 
@@ -579,6 +622,7 @@ public class CouponOptimizerUI extends JFrame {
         });
 
         checkoutPanel.add(confirmButton, BorderLayout.SOUTH);
+
         checkoutPanel.revalidate();
         checkoutPanel.repaint();
 
@@ -592,43 +636,48 @@ public class CouponOptimizerUI extends JFrame {
     private void createOrderConfirmationPage() {
 
         confirmationPanel = new JPanel(new BorderLayout(15, 15));
-        confirmationPanel.setBorder(new EmptyBorder(30, 40, 30, 40));
+
+        confirmationPanel.setBorder(
+                new EmptyBorder(30, 40, 30, 40));
 
         mainPanel.add(confirmationPanel, "CONFIRMATION");
     }
 
     private void showOrderConfirmation(CouponOption option) {
 
-        if (cart.isEmpty()) {
+        if (cartManager.isEmpty()) {
+
             JOptionPane.showMessageDialog(
-                    this, "Your cart is empty. Please add products first.");
+                    this,
+                    "Your cart is empty. Please add products first.");
+
             cardLayout.show(mainPanel, "SHOPPING");
+
             return;
         }
 
-        // Create and retain order details before displaying the page.
         currentOrderId = "ORD-" +
                 UUID.randomUUID().toString()
                         .substring(0, 8).toUpperCase();
 
-        completedItems = new ArrayList<>(cart);
-        completedCartTotal = calculateCartTotal();
+        completedItems = new ArrayList<>(cartManager.getCartItems());
 
-        completedDiscount = option == null
-                ? BigDecimal.ZERO
-                : option.getDiscount();
+        // ORDER PROCESSING THROUGH ORDER PROCESSOR
+        completedCartTotal =
+                orderProcessor.calculateCartTotal(completedItems);
 
-        completedCouponCode = option == null
-                ? "No coupon applied"
-                : option.getCoupon().getCode();
+        completedDiscount =
+                orderProcessor.calculateDiscount(option);
 
-        completedFinalPayable = completedCartTotal.subtract(completedDiscount);
+        completedCouponCode =
+                orderProcessor.getCouponCode(option);
 
-        if (option != null) {
-            completedFinalPayable = option.getFinalPayable();
-        }
+        completedFinalPayable =
+                orderProcessor.calculateFinalPayable(
+                        completedCartTotal, option);
 
         refreshOrderConfirmationPage();
+
         cardLayout.show(mainPanel, "CONFIRMATION");
     }
 
@@ -639,15 +688,18 @@ public class CouponOptimizerUI extends JFrame {
         // SUCCESS HEADER
         JLabel successLabel = new JLabel(
                 "✓  ORDER CONFIRMED", SwingConstants.CENTER);
+
         successLabel.setFont(new Font("Arial", Font.BOLD, 28));
         successLabel.setForeground(new Color(30, 130, 70));
 
         JLabel thankYouLabel = new JLabel(
                 "Thank you for shopping with CouponOptimizer!",
                 SwingConstants.CENTER);
+
         thankYouLabel.setFont(new Font("Arial", Font.PLAIN, 16));
 
         JPanel headerPanel = new JPanel(new GridLayout(2, 1, 5, 8));
+
         headerPanel.add(successLabel);
         headerPanel.add(thankYouLabel);
 
@@ -655,12 +707,16 @@ public class CouponOptimizerUI extends JFrame {
 
         // ORDER DETAILS
         JPanel contentPanel = new JPanel();
-        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+
+        contentPanel.setLayout(
+                new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
 
         JLabel orderIdLabel = new JLabel("Order ID: " + currentOrderId);
+
         orderIdLabel.setFont(new Font("Arial", Font.BOLD, 18));
 
         JLabel statusLabel = new JLabel("Status: Confirmed");
+
         statusLabel.setFont(new Font("Arial", Font.BOLD, 16));
         statusLabel.setForeground(new Color(30, 130, 70));
 
@@ -670,12 +726,16 @@ public class CouponOptimizerUI extends JFrame {
         contentPanel.add(Box.createVerticalStrut(20));
 
         JLabel itemsHeading = new JLabel("Purchased Products");
+
         itemsHeading.setFont(new Font("Arial", Font.BOLD, 19));
+
         contentPanel.add(itemsHeading);
         contentPanel.add(Box.createVerticalStrut(10));
 
         JPanel itemsPanel = new JPanel(new GridLayout(0, 3, 10, 8));
-        itemsPanel.setBorder(new EmptyBorder(8, 10, 8, 10));
+
+        itemsPanel.setBorder(
+                new EmptyBorder(8, 10, 8, 10));
 
         JLabel productHeader = new JLabel("Product");
         JLabel quantityHeader = new JLabel("Quantity");
@@ -690,9 +750,14 @@ public class CouponOptimizerUI extends JFrame {
         itemsPanel.add(amountHeader);
 
         for (CartItem item : completedItems) {
+
             itemsPanel.add(new JLabel(item.getName()));
-            itemsPanel.add(new JLabel(String.valueOf(item.getQuantity())));
-            itemsPanel.add(new JLabel("Rs. " + item.getSubtotal()));
+
+            itemsPanel.add(
+                    new JLabel(String.valueOf(item.getQuantity())));
+
+            itemsPanel.add(
+                    new JLabel("Rs. " + item.getSubtotal()));
         }
 
         contentPanel.add(itemsPanel);
@@ -700,10 +765,13 @@ public class CouponOptimizerUI extends JFrame {
 
         JLabel totalLabel =
                 new JLabel("Original Cart Total: Rs. " + completedCartTotal);
+
         JLabel couponLabel =
                 new JLabel("Coupon Applied: " + completedCouponCode);
+
         JLabel discountLabel =
                 new JLabel("Discount Received: Rs. " + completedDiscount);
+
         JLabel payableLabel =
                 new JLabel("FINAL PAYABLE: Rs. " + completedFinalPayable);
 
@@ -721,11 +789,14 @@ public class CouponOptimizerUI extends JFrame {
         contentPanel.add(payableLabel);
 
         JScrollPane scrollPane = new JScrollPane(contentPanel);
+
         scrollPane.setBorder(null);
+
         confirmationPanel.add(scrollPane, BorderLayout.CENTER);
 
         // RETURN HOME BUTTON
         JButton homeButton = new JButton("Back to Homepage");
+
         homeButton.setFont(new Font("Arial", Font.BOLD, 16));
 
         homeButton.addActionListener(e -> {
@@ -740,15 +811,20 @@ public class CouponOptimizerUI extends JFrame {
             );
 
             if (choice == JOptionPane.YES_OPTION) {
-                cart.clear();
+
+                cartManager.clearCart();
+
                 selectedOption = null;
+
                 updateCartLabel();
+
                 cardLayout.show(mainPanel, "SHOPPING");
             }
         });
 
         JPanel buttonPanel = new JPanel(
                 new FlowLayout(FlowLayout.CENTER));
+
         buttonPanel.add(homeButton);
 
         confirmationPanel.add(buttonPanel, BorderLayout.SOUTH);
@@ -763,13 +839,8 @@ public class CouponOptimizerUI extends JFrame {
 
     private BigDecimal calculateCartTotal() {
 
-        BigDecimal total = BigDecimal.ZERO;
-
-        for (CartItem item : cart) {
-            total = total.add(item.getSubtotal());
-        }
-
-        return total;
+        return orderProcessor.calculateCartTotal(
+                cartManager.getCartItems());
     }
 
     // ==================================================
@@ -778,11 +849,7 @@ public class CouponOptimizerUI extends JFrame {
 
     private void updateCartLabel() {
 
-        int totalItems = 0;
-
-        for (CartItem item : cart) {
-            totalItems += item.getQuantity();
-        }
+        int totalItems = cartManager.getTotalQuantity();
 
         cartLabel.setText("Cart: " + totalItems
                 + (totalItems == 1 ? " item" : " items"));
@@ -795,7 +862,9 @@ public class CouponOptimizerUI extends JFrame {
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
+
             CouponOptimizerUI ui = new CouponOptimizerUI();
+
             ui.setVisible(true);
         });
     }
