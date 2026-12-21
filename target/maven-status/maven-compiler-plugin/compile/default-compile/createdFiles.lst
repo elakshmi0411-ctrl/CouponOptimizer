@@ -1,0 +1,12 @@
+com\couponoptimizer\model\Coupon.class
+com\couponoptimizer\model\CartItem.class
+com\couponoptimizer\model\CouponType.class
+com\couponoptimizer\model\RecommendationResult.class
+com\couponoptimizer\model\CouponOption.class
+com\couponoptimizer\service\ProductCatalog.class
+com\couponoptimizer\app\Main.class
+com\couponoptimizer\calculator\DiscountCalculator.class
+com\couponoptimizer\model\Product.class
+com\couponoptimizer\service\CouponRecommendationService.class
+com\couponoptimizer\service\CouponService.class
+com\couponoptimizer\app\CouponOptimizerUI.class
