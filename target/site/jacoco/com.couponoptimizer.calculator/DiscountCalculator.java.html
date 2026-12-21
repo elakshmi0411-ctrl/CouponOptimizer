@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscountCalculator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CouponOptimizer</a> &gt; <a href="index.source.html" class="el_package">com.couponoptimizer.calculator</a> &gt; <span class="el_source">DiscountCalculator.java</span></div><h1>DiscountCalculator.java</h1><pre class="source lang-java linenums">
+package com.couponoptimizer.calculator;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+import com.couponoptimizer.model.Coupon;
+import com.couponoptimizer.model.CouponType;
+
+<span class="fc" id="L10">public class DiscountCalculator {</span>
+
+    public BigDecimal calculateDiscount(
+            BigDecimal eligibleAmount,
+            Coupon coupon) {
+
+        BigDecimal discount;
+
+<span class="fc bfc" id="L18" title="All 2 branches covered.">        if (coupon.getType() == CouponType.FLAT) {</span>
+
+<span class="fc" id="L20">            discount = coupon.getDiscountValue();</span>
+
+        } else {
+
+<span class="fc" id="L24">            BigDecimal percentage = coupon.getDiscountValue();</span>
+
+<span class="fc" id="L26">            discount = eligibleAmount.multiply(percentage)</span>
+<span class="fc" id="L27">                    .divide(new BigDecimal(&quot;100&quot;), 2,</span>
+                            RoundingMode.HALF_UP);
+        }
+
+        // Discount cannot exceed the eligible amount
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (discount.compareTo(eligibleAmount) &gt; 0) {</span>
+<span class="fc" id="L33">            discount = eligibleAmount;</span>
+        }
+
+<span class="fc" id="L36">        return discount.setScale(2, RoundingMode.HALF_UP);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

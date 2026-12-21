@@ -26,7 +26,7 @@ pipeline {
         stage('Build and Test') {
             steps {
                 echo 'Compiling and Running JUnit Tests'
-                bat 'mvn clean package'
+                bat 'mvn clean verify'
             }
             post {
                 always {
@@ -39,9 +39,10 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 echo 'Performing SonarQube Analysis'
-
                 withSonarQubeEnv('SonarQube-Local') {
-                    bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.projectKey=Coupon -Dsonar.projectName=Coupon'
+                    bat '''
+                    mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.projectKey=Coupon -Dsonar.projectName=Coupon -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                    '''
                 }
             }
         }

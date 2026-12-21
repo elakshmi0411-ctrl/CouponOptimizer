@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CouponRecommendationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CouponOptimizer</a> &gt; <a href="index.source.html" class="el_package">com.couponoptimizer.service</a> &gt; <span class="el_source">CouponRecommendationService.java</span></div><h1>CouponRecommendationService.java</h1><pre class="source lang-java linenums">
+package com.couponoptimizer.service;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.couponoptimizer.model.CartItem;
+import com.couponoptimizer.model.Coupon;
+import com.couponoptimizer.model.CouponOption;
+import com.couponoptimizer.model.RecommendationResult;
+import com.couponoptimizer.calculator.DiscountCalculator;
+
+public class CouponRecommendationService {
+
+    private CouponService couponService;
+    private DiscountCalculator discountCalculator;
+
+<span class="fc" id="L22">    public CouponRecommendationService() {</span>
+<span class="fc" id="L23">        couponService = new CouponService();</span>
+<span class="fc" id="L24">        discountCalculator = new DiscountCalculator();</span>
+<span class="fc" id="L25">    }</span>
+
+    public RecommendationResult recommendCoupons(
+            List&lt;CartItem&gt; cart,
+            List&lt;Coupon&gt; coupons,
+            java.time.LocalDate checkoutDate) {
+
+<span class="fc" id="L32">        BigDecimal cartTotal = BigDecimal.ZERO;</span>
+
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        for (CartItem item : cart) {</span>
+<span class="fc" id="L35">            cartTotal = cartTotal.add(item.getSubtotal());</span>
+<span class="fc" id="L36">        }</span>
+
+<span class="fc" id="L38">        List&lt;CouponOption&gt; options = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L39">        Map&lt;String, String&gt; rejectedCoupons = new HashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (Coupon coupon : coupons) {</span>
+
+<span class="fc" id="L43">            String validation = couponService.validateCoupon(</span>
+                    coupon, cart, checkoutDate);
+
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            if (!validation.equals(&quot;Eligible&quot;)) {</span>
+<span class="fc" id="L47">                rejectedCoupons.put(coupon.getCode(), validation);</span>
+<span class="fc" id="L48">                continue;</span>
+            }
+
+<span class="fc" id="L51">            BigDecimal eligibleAmount = BigDecimal.ZERO;</span>
+
+            // Calculate amount eligible for this coupon
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (coupon.getApplicableCategory() == null) {</span>
+
+<span class="fc" id="L56">                eligibleAmount = cartTotal;</span>
+
+            } else {
+
+<span class="fc bfc" id="L60" title="All 2 branches covered.">                for (CartItem item : cart) {</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">                    if (item.getCategory().equalsIgnoreCase(</span>
+<span class="fc" id="L63">                            coupon.getApplicableCategory())) {</span>
+
+<span class="fc" id="L65">                        eligibleAmount = eligibleAmount.add(</span>
+<span class="fc" id="L66">                                item.getSubtotal());</span>
+                    }
+<span class="fc" id="L68">                }</span>
+            }
+
+            // Calculate individual coupon discount
+<span class="fc" id="L72">            BigDecimal discount = discountCalculator.calculateDiscount(</span>
+                    eligibleAmount, coupon);
+
+<span class="fc" id="L75">            BigDecimal finalPayable = cartTotal.subtract(discount);</span>
+
+<span class="fc" id="L77">            CouponOption option = new CouponOption(</span>
+                    coupon, discount, finalPayable);
+
+<span class="fc" id="L80">            options.add(option);</span>
+<span class="fc" id="L81">        }</span>
+
+        // Display the coupons with highest savings first
+<span class="fc" id="L84">        options.sort(</span>
+<span class="fc" id="L85">                Comparator.comparing(CouponOption::getDiscount)</span>
+<span class="fc" id="L86">                        .reversed());</span>
+
+<span class="fc" id="L88">        return new RecommendationResult(</span>
+                options, cartTotal, rejectedCoupons);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
