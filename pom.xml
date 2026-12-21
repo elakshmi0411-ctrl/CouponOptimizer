@@ -18,6 +18,12 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.11.4</junit.version>
+
+        <!-- Exclude UI and Main entry-point classes from SonarQube coverage -->
+        <sonar.coverage.exclusions>
+            **/app/CouponOptimizerUI.java,
+            **/app/Main.java
+        </sonar.coverage.exclusions>
     </properties>
 
     <dependencies>
@@ -68,6 +74,12 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.13</version>
+                <configuration>
+                    <excludes>
+                        <exclude>com/couponoptimizer/app/CouponOptimizerUI.class</exclude>
+                        <exclude>com/couponoptimizer/app/Main.class</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

@@ -41,7 +41,7 @@ pipeline {
                 echo 'Performing SonarQube Analysis'
                 withSonarQubeEnv('SonarQube-Local') {
                     bat '''
-                    mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.projectKey=Coupon -Dsonar.projectName=Coupon -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                    mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.projectKey=c_opti -Dsonar.projectName=c_opti -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
                     '''
                 }
             }
